@@ -45,4 +45,13 @@ async function deleteSignal(req, res, next) {
   }
 }
 
-module.exports = { createSignal, getAllSignals, getSignalById, getLiveStatus, deleteSignal };
+async function getStats(req, res, next) {
+  try {
+    const stats = await signalService.getStats();
+    res.json({ success: true, data: stats });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { createSignal, getAllSignals, getSignalById, getLiveStatus, deleteSignal, getStats };

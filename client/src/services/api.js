@@ -21,4 +21,5 @@ export const api = {
   getLiveStatus:(id)   => request(`${BASE}/${id}/status`),
   create:       (body) => request(BASE, { method: 'POST', body: JSON.stringify(body) }),
   delete:       (id)   => request(`${BASE}/${id}`, { method: 'DELETE' }),
+  getStats:     ()     => request(`${BASE}/stats`),
 };

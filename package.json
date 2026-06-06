@@ -4,8 +4,12 @@
   "description": "Trading Signal Tracker — KillShill Engineering Assignment",
   "private": true,
   "scripts": {
+    "dev": "concurrently -n server,client -c cyan,magenta \"cd server && npm run dev\" \"cd client && npm run dev\"",
     "server": "cd server && npm run dev",
     "client": "cd client && npm run dev",
     "install:all": "cd server && npm install && cd ../client && npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
   }
 }

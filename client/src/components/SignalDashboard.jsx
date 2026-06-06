@@ -125,6 +125,7 @@ export default function SignalDashboard({ refreshTrigger }) {
                 <th>Current Price</th>
                 <th>Status</th>
                 <th>ROI</th>
+                <th>R:R</th>
                 <th>Expires In</th>
                 <th></th>
               </tr>
@@ -152,6 +153,9 @@ export default function SignalDashboard({ refreshTrigger }) {
                     </span>
                   </td>
                   <td>{formatRoi(sig.live_roi)}</td>
+                  <td className="rr-ratio">
+                    {sig.rr_ratio != null ? `1 : ${sig.rr_ratio}` : '—'}
+                  </td>
                   <td className="time-remaining">
                     {sig.status === 'OPEN'
                       ? formatTimeRemaining(sig.time_remaining_ms)

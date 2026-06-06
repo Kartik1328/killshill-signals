@@ -86,6 +86,13 @@ function validateCreateSignal(body) {
   return errors;
 }
 
+function calculateRR(direction, entryPrice, stopLoss, targetPrice) {
+  const reward = Math.abs(targetPrice - entryPrice);
+  const risk   = Math.abs(entryPrice - stopLoss);
+  if (risk === 0) return null;
+  return parseFloat((reward / risk).toFixed(2));
+}
+
 /**
  * Calculate ROI based on direction.
  * BUY:  (current - entry) / entry * 100
@@ -141,7 +148,7 @@ async function createSignal(body) {
     throw err;
   }
 
-  const signal = SignalModel.create({
+  const signal = await SignalModel.create({
     symbol: body.symbol.toUpperCase().trim(),
     direction: body.direction,
     entry_price: parseFloat(body.entry_price),
@@ -155,7 +162,7 @@ async function createSignal(body) {
 }
 
 async function getAllSignals() {
-  const signals = SignalModel.findAll();
+  const signals = await SignalModel.findAll();
 
   if (signals.length === 0) return [];
 
@@ -172,18 +179,20 @@ async function getAllSignals() {
     const now = Date.now();
     const expiryMs = new Date(signal.expiry_time).getTime();
     const timeRemaining = Math.max(0, expiryMs - now);
+    const rr_ratio = calculateRR(signal.direction, signal.entry_price, signal.stop_loss, signal.target_price);
 
     return {
       ...signal,
       current_price: currentPrice,
       live_roi: roi,
       time_remaining_ms: timeRemaining,
+      rr_ratio,
     };
   });
 }
 
 async function getSignalById(id) {
-  const signal = SignalModel.findById(id);
+  const signal = await SignalModel.findById(id);
   if (!signal) {
     const err = new Error('Signal not found');
     err.statusCode = 404;
@@ -198,16 +207,19 @@ async function getSignalById(id) {
   const expiryMs = new Date(signal.expiry_time).getTime();
   const timeRemaining = Math.max(0, expiryMs - Date.now());
 
+  const rr_ratio = calculateRR(signal.direction, signal.entry_price, signal.stop_loss, signal.target_price);
+
   return {
     ...signal,
     current_price: currentPrice,
     live_roi: roi,
     time_remaining_ms: timeRemaining,
+    rr_ratio,
   };
 }
 
 async function getLiveStatus(id) {
-  const signal = SignalModel.findById(id);
+  const signal = await SignalModel.findById(id);
   if (!signal) {
     const err = new Error('Signal not found');
     err.statusCode = 404;
@@ -242,14 +254,35 @@ async function getLiveStatus(id) {
   };
 }
 
-function deleteSignal(id) {
-  const signal = SignalModel.findById(id);
+async function deleteSignal(id) {
+  const signal = await SignalModel.findById(id);
   if (!signal) {
     const err = new Error('Signal not found');
     err.statusCode = 404;
     throw err;
   }
-  SignalModel.delete(id);
+  await SignalModel.delete(id);
+}
+
+async function getStats() {
+  const raw = await SignalModel.getStats();
+  const wins = raw.wins || 0;
+  const losses = raw.losses || 0;
+  const resolved = wins + losses;
+  const win_rate = resolved > 0 ? parseFloat((wins / resolved * 100).toFixed(1)) : null;
+
+  return {
+    total:            raw.total || 0,
+    open:             raw.open_count || 0,
+    wins,
+    losses,
+    expired:          raw.expired || 0,
+    win_rate,
+    avg_roi_winners:  raw.avg_roi_winners,
+    avg_roi_losers:   raw.avg_roi_losers,
+    total_pnl:        raw.total_pnl || 0,
+    best_pair:        raw.best_pair || null,
+  };
 }
 
 module.exports = {
@@ -258,6 +291,7 @@ module.exports = {
   getSignalById,
   getLiveStatus,
   deleteSignal,
+  getStats,
   resolveStatus,
   calculateRoi,
 };

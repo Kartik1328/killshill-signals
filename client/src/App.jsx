@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import CreateSignalForm from './components/CreateSignalForm';
 import SignalDashboard from './components/SignalDashboard';
+import StatsCard from './components/StatsCard';
 import './App.css';
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
             <CreateSignalForm onCreated={handleCreated} />
           </section>
         )}
+        <StatsCard />
         <section className="dashboard-section">
           <SignalDashboard refreshTrigger={refreshTrigger} />
         </section>
