@@ -1,0 +1,7 @@
+node_modules/
+server/signals.db
+server/signals.db-shm
+server/signals.db-wal
+dist/
+.env
+.DS_Store
